@@ -1,0 +1,12 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "hound",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//wave_cursor", "//wave_layout",
+        "//wave_pcm",
+        "//wave_word",
+    ],
+)

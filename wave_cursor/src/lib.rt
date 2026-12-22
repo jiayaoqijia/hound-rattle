@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#![targets("x86_64-linux")]
+#![total]
+
+/// Require whole frames within the caller and RIFF budgets. A missing
+/// pad is allowed only when the last data byte ends the RIFF container.
+pub fn ready(available: u32, payload: u32, cap: u32, stride: u16) -> bool
+    ensures exact { result ≡ specs.ready available payload cap stride }
+    ensures contained { result ≡ true → (payload ≤ cap) × (payload + 8 ≤ available) }
+{
+    if payload > cap || stride == 0 || payload % (stride as u32) != 0 { return false; }
+    let n = payload as u64 + 8;
+    n + (payload % 2) as u64 <= available as u64 || n == available as u64
+}
+
+/// Interleaved sample offset of an in-range frame, including the end.
+pub fn seek(frame: u32, channels: u16, count: u32) -> Option<u32>
+    ensures exact { result ≡ specs.seek frame channels count }
+    ensures position { (i : _) → result ≡ Some i → (i ≡ frame * channels) × (i ≤ count) }
+{
+    if channels == 0 { return None; }
+    let i = frame as u64 * channels as u64;
+    if i > count as u64 { return None; }
+    Some(i as u32)
+}
+
+/// The next byte count is committed only after the caller writes one sample.
+pub fn grow(used: u32, cap: u32, width: u32) -> Option<u32>
+    ensures exact { result ≡ specs.grow used cap width }
+    ensures bounded { (n : _) → result ≡ Some n → (used < n) × (n ≤ cap) × (n ≡ used + width) }
+{
+    if width == 0 || width > 4 || used > cap || width > cap - used { return None; }
+    Some(used + width)
+}

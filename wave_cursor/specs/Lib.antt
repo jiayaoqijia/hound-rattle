@@ -1,0 +1,22 @@
+-- SPDX-License-Identifier: GPL-3.0-only
+from RattleGenerated.Prelude use
+    Bool, List, Option, None, Some, [], cond, drop, eqb, false, leb, length, ltb, not, take, true, ℕ,
+    ◌&&◌, ◌||◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌/◌, ◌%◌, ◌^◌, ◌∷◌
+from native.List use get_or
+
+abbrev pub ready : ℕ → ℕ → ℕ → ℕ → Bool
+ready available n cap stride =
+    let bytes = n + 8 in
+    let padded = bytes + n % 2 in
+    leb n cap && ltb 0 stride && eqb (n % stride) 0 &&
+    (leb padded available || eqb bytes available)
+
+abbrev pub seek : ℕ → ℕ → ℕ → Option ℕ
+seek frame channels count =
+    let i = frame * channels in
+    cond (ltb 0 channels && leb i count) (Some i) None
+
+abbrev pub grow : ℕ → ℕ → ℕ → Option ℕ
+grow used cap width =
+    cond (ltb 0 width && leb width 4 && leb (used + width) cap)
+        (Some (used + width)) None

@@ -1,0 +1,29 @@
+-- SPDX-License-Identifier: GPL-3.0-only
+from RattleGenerated.Prelude use
+    Bool, List, Option, None, Some, [], cond, drop, eqb, false, leb, length, ltb, not, take, true, ℕ,
+    ◌&&◌, ◌||◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌/◌, ◌%◌, ◌^◌, ◌∷◌
+from native.List use get_or
+
+abbrev pub width : ℕ → Bool → ℕ
+width b floating =
+    cond (eqb b 32) 4
+        (cond floating 0
+            (cond (eqb b 8) 1 (cond (eqb b 16) 2 (cond (eqb b 24) 3 0))))
+
+abbrev pub layout : ℕ → ℕ → ℕ → Bool → Option (ℕ × ℕ)
+layout channels rate b floating =
+    let size = channels * width b floating in
+    let per = rate * size in
+    cond (ltb 0 size && leb size 65535 && ltb 0 per && leb per 4294967295)
+        (Some (size, per)) None
+
+abbrev pub chunk : ℕ → ℕ → Option ℕ
+chunk remaining payload =
+    let cost = 8 + payload + payload % 2 in
+    cond (leb cost remaining) (Some (remaining - cost)) None
+
+abbrev pub finish : ℕ → ℕ → Bool → Option ℕ
+finish payload align wide =
+    let total = payload + cond wide 60 36 + payload % 2 in
+    cond (ltb 0 align && eqb (payload % align) 0 && leb total 4294967295)
+         (Some total) None

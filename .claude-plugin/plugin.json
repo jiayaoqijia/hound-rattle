@@ -1,0 +1,7 @@
+{
+  "name": "hound-rattle",
+  "version": "0.1.0",
+  "description": "Read and write WAVE samples with checked PCM conversions and RIFF accounting.",
+  "author": {"name": "jiayaoqijia"},
+  "license": "GPL-3.0-only"
+}

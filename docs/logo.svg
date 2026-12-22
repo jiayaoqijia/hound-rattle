@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Two interleaved waveforms">
+  <rect x="2" y="2" width="124" height="124" rx="28" fill="#12283d"/>
+  <path d="M16 64h13l8-22 11 48 11-71 12 89 11-68 9 45 7-21h14" stroke="#78e9d1" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <g fill="#ffc767"><circle cx="25" cy="94" r="5"/><circle cx="44" cy="106" r="5"/><circle cx="84" cy="22" r="5"/><circle cx="103" cy="34" r="5"/></g>
+</svg>

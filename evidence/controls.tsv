@@ -1,0 +1,11 @@
+change	before	after	source	open return goal
+Offset silence by 127 in unsigned PCM	Some(x + 128)	Some(x + 127)	wave_pcm/src/lib.rt	returns-clause-exact, line 19 result ≡ specs.encode bits x
+Reject the minimum signed 24-bit sample	x >= 4286578688	x > 4286578688	wave_pcm/src/lib.rt	returns-clause-exact, line 19 result ≡ specs.encode bits x
+Decode a negative 16-bit word without sign extension	word + 4294901760	word + 0	wave_pcm/src/lib.rt	returns-then-word-lt65536-clause-exact, line 31 result ≡ specs.decode bits word
+Serialize the second byte twice	(w / 65536 % 256) as u8	(w / 256 % 256) as u8	wave_word/src/lib.rt	returns-clause-exact, line 10 result ≡ specs.pack w
+Swap the low pair when decoding a word	a as u32 + 256 * (b as u32)	b as u32 + 256 * (a as u32)	wave_word/src/lib.rt	returns-clause-exact, line 17 result ≡ specs.word a b c d
+Use a padded word for packed 24-bit PCM	24 => 3	24 => 4	wave_layout/src/lib.rt	returns-clause-exact, line 12 result ≡ specs.width bits floating
+Reject the largest valid frame stride	size > 65535	size >= 65535	wave_layout/src/lib.rt	returns-then-size-ge65535-clause-exact, line 21 result ≡ specs.layout channels rate bits floating
+Skip an odd RIFF chunk without its pad	8 + payload as u64 + (payload % 2) as u64	8 + payload as u64	wave_layout/src/lib.rt	returns-clause-exact, line 34 result ≡ specs.chunk remaining payload
+Use short header overhead for an extensible RIFF	if wide { 60u64 }	if wide { 36u64 }	wave_layout/src/lib.rt	returns-clause-exact, line 45 result ≡ specs.finish payload align wide
+Accept data ending mid-frame	payload % (align as u32) != 0	payload % (align as u32) == 0	wave_layout/src/lib.rt	returns-then-payload-eq0-clause-exact, line 42 result ≡ specs.finish payload align wide

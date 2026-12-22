@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#![targets("x86_64-linux")]
+#![total]
+
+/// Convert an i32 bit pattern to the unpadded PCM word. Refuse clipping.
+pub fn encode(bits: u16, x: u32) -> Option<u32>
+    ensures exact { result ≡ specs.encode bits x }
+    ensures reversible { (w : _) → result ≡ Some w → specs.decode bits w ≡ Some x }
+{
+    match bits {
+        8 => if x < 128 { Some(x + 128) }
+             else if x >= 4294967168 { Some(x - 4294967168) } else { None },
+        16 => if x < 32768 { Some(x) }
+              else if x >= 4294934528 { Some(x - 4294901760) } else { None },
+        24 => if x < 8388608 { Some(x) }
+              else if x >= 4286578688 { Some(x - 4278190080) } else { None },
+        32 => Some(x),
+        _ => None,
+    }
+}
+
+/// Sign extend the word, undoing the eight-bit offset. Reject nonzero high bits.
+pub fn decode(bits: u16, word: u32) -> Option<u32>
+    ensures exact { result ≡ specs.decode bits word }
+    ensures reversible { (x : _) → result ≡ Some x → specs.encode bits x ≡ Some word }
+{
+    if bits == 8 && word < 256 {
+        return Some(if word < 128 { word + 4294967168 } else { word - 128 });
+    }
+    if bits == 16 && word < 65536 {
+        return Some(if word < 32768 { word } else { word + 4294901760 });
+    }
+    if bits == 24 && word < 16777216 {
+        return Some(if word < 8388608 { word } else { word + 4278190080 });
+    }
+    if bits == 32 { Some(word) } else { None }
+}

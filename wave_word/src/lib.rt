@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#![targets("x86_64-linux")]
+#![total]
+
+/// Little-endian representation of a sample bit pattern.
+pub fn pack(w: u32) -> (u8, u8, u8, u8)
+    ensures exact { result ≡ specs.pack w }
+    ensures reversible { specs.word result.0 result.1 result.2 result.3 ≡ w }
+{
+    ((w % 256) as u8, (w / 256 % 256) as u8, (w / 65536 % 256) as u8, (w / 16777216) as u8)
+}
+
+pub fn word(a: u8, b: u8, c: u8, d: u8) -> u32
+    ensures exact { result ≡ specs.word a b c d }
+    ensures reversible { specs.pack result ≡ (a, b, c, d) }
+{
+    a as u32 + 256 * (b as u32) + 65536 * (c as u32) + 16777216 * (d as u32)
+}

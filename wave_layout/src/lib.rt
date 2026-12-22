@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#![targets("x86_64-linux")]
+#![total]
+
+/// Bytes per sample, or zero for unsupported formats.
+pub fn width(bits: u16, floating: bool) -> u32
+    ensures exact { result ≡ specs.width bits floating }
+    ensures bounded { result ≤ 4 }
+{
+    if bits == 32 { return 4; }
+    if floating { return 0; }
+    match bits { 8 => 1, 16 => 2, 24 => 3, _ => 0 }
+}
+
+/// Frame stride and byte rate must fit the WAVE header fields.
+pub fn layout(channels: u16, rate: u32, bits: u16, floating: bool) -> Option<(u16, u32)>
+    ensures exact { result ≡ specs.layout channels rate bits floating }
+    ensures nonzero { (p : _) → result ≡ Some p → (0 < p.0) × (0 < p.1) }
+{
+    let size = channels as u32 * width(bits, floating);
+    if size == 0 || size > 65535 { return None; }
+    let per = rate as u64 * size as u64;
+    if per == 0 || per > 4294967295 { return None; }
+    Some((size as u16, per as u32))
+}
+
+/// Skip a complete chunk within the outer RIFF budget including padding.
+pub fn chunk(remaining: u32, payload: u32) -> Option<u32>
+    ensures exact { result ≡ specs.chunk remaining payload }
+    ensures progress { (r : _) → result ≡ Some r → r + 8 + payload + payload % 2 ≡ remaining }
+{
+    let n = 8 + payload as u64 + (payload % 2) as u64;
+    if n > remaining as u64 { return None; }
+    Some(remaining - n as u32)
+}
+
+/// RIFF length after the final frame. The payload size excludes any pad.
+pub fn finish(payload: u32, align: u16, wide: bool) -> Option<u32>
+    ensures exact { result ≡ specs.finish payload align wide }
+    ensures frames { (n : _) → result ≡ Some n → payload % align ≡ 0 }
+{
+    if align == 0 || payload % (align as u32) != 0 { return None; }
+    let overhead = if wide { 60u64 } else { 36u64 };
+    let n = payload as u64 + overhead + (payload % 2) as u64;
+    if n > 4294967295 { None } else { Some(n as u32) }
+}

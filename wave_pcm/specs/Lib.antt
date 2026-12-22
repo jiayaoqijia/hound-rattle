@@ -1,0 +1,30 @@
+-- SPDX-License-Identifier: GPL-3.0-only
+from RattleGenerated.Prelude use
+    Bool, List, Option, None, Some, [], cond, drop, eqb, false, leb, length, ltb, not, take, true, ℕ,
+    ◌&&◌, ◌||◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌/◌, ◌%◌, ◌^◌, ◌∷◌
+from native.List use get_or
+
+-- The sample argument and result denote the bit pattern of a signed i32.
+-- On the wire an eight-bit value is offset by 128, wider words use two's complement.
+abbrev pub encode : ℕ → ℕ → Option ℕ
+encode bits x =
+    cond (eqb bits 8)
+        (cond (ltb x 128) (Some (128 + x))
+            (cond (leb 4294967168 x) (Some (x - 4294967168)) None))
+    (cond (eqb bits 16)
+        (cond (ltb x 32768) (Some x)
+            (cond (leb 4294934528 x) (Some (x - 4294901760)) None))
+    (cond (eqb bits 24)
+        (cond (ltb x 8388608) (Some x)
+            (cond (leb 4286578688 x) (Some (x - 4278190080)) None))
+    (cond (eqb bits 32) (Some x) None)))
+
+abbrev pub decode : ℕ → ℕ → Option ℕ
+decode bits x =
+    cond (eqb bits 8 && ltb x 256)
+        (Some (cond (ltb x 128) (4294967168 + x) (x - 128)))
+    (cond (eqb bits 16 && ltb x 65536)
+        (Some (cond (ltb x 32768) x (4294901760 + x)))
+    (cond (eqb bits 24 && ltb x 16777216)
+        (Some (cond (ltb x 8388608) x (4278190080 + x)))
+    (cond (eqb bits 32) (Some x) None)))
